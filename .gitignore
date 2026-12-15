@@ -11,3 +11,4 @@ _*
 .gdbinit
 TAGS
 /user-rust/target/
+/Claude outputs/
