@@ -155,6 +155,7 @@ UPROGS=\
 	$U/_mkpayload\
 	$U/_pingpong\
 	$U/_primes\
+	$U/_find\
 
 # Rust counterparts of the C utilities (see user-rust/README.md). Built only
 # when cargo is installed. Each one lands in fs.img with an "r" prefix
@@ -162,7 +163,7 @@ UPROGS=\
 RU = user-rust
 RUST_TARGET = riscv64imac-unknown-none-elf
 RUST_OUT = $(RU)/target/$(RUST_TARGET)/release
-RUST_BINS = echo ls overflow pingpong primes
+RUST_BINS = echo ls overflow pingpong primes find
 RUST_SRCS = $(shell find $(RU) -path $(RU)/target -prune -o -type f \( -name '*.rs' -o -name '*.toml' -o -name '*.ld' \) -print 2>/dev/null)
 RUST_HDRS = $K/syscall.h $K/fcntl.h $K/stat.h $K/param.h $K/fs.h $K/vm.h
 
