@@ -36,13 +36,31 @@ pub use rt::Termination;
 #[macro_export]
 macro_rules! entry {
     ($main:path) => {
-        // The one unavoidable unsafe item in every program: exec() jumps to
-        // the symbol `_start`, so it needs an unmangled name.
+        // exec() jumps here with argc in a0, argv in a1 and sp set up. Every
+        // other register still holds whatever the previous program left in
+        // it, because kexec() doesn't clear them. Zeroing ra and s0 (the frame
+        // pointer) marks this as the outermost frame, so debuggers stop
+        // unwinding here instead of wandering into the old program's stack.
+        //
+        // These two functions are the only unsafe items in every program:
+        // exec() needs an unmangled `_start`, and only assembly can set
+        // registers before any Rust code runs.
         #[allow(unsafe_code)]
+        #[unsafe(naked)]
         #[unsafe(no_mangle)]
-        pub extern "C" fn _start(argc: i32, argv: *const *const u8) -> ! {
-            // SAFETY: exec() calls _start exactly once, with the argc/argv it
-            // placed at the top of our stack.
+        pub extern "C" fn _start() -> ! {
+            ::core::arch::naked_asm!(
+                "li ra, 0",
+                "li s0, 0",
+                "tail {start}",
+                start = sym __xv6_start,
+            )
+        }
+
+        #[allow(unsafe_code)]
+        extern "C" fn __xv6_start(argc: i32, argv: *const *const u8) -> ! {
+            // SAFETY: reached exactly once, from _start, with the argc/argv
+            // that exec() placed at the top of our stack.
             unsafe { $crate::rt::start(argc, argv, $main) }
         }
     };
