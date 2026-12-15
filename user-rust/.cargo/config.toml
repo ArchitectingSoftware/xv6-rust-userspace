@@ -1,0 +1,9 @@
+[build]
+# xv6 never enables the FPU for user processes (sstatus.FS stays Off), so any
+# floating-point instruction traps. "imac" is soft-float, so the compiler never
+# emits FP instructions. riscv64gc would.
+target = "riscv64imac-unknown-none-elf"
+
+[target.riscv64imac-unknown-none-elf]
+# Same as the C build's -fno-omit-frame-pointer.
+rustflags = ["-C", "force-frame-pointers=yes"]

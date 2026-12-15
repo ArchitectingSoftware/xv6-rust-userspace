@@ -152,8 +152,29 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 
-fs.img: mkfs/mkfs README $(UPROGS)
-	mkfs/mkfs fs.img README $(UPROGS)
+# Rust counterparts of the C utilities (see user-rust/README.md). Built only
+# when cargo is installed. Each one lands in fs.img with an "r" prefix
+# (ls -> rls), so the C and Rust versions can run side by side.
+RU = user-rust
+RUST_TARGET = riscv64imac-unknown-none-elf
+RUST_OUT = $(RU)/target/$(RUST_TARGET)/release
+RUST_BINS = echo ls
+RUST_SRCS = $(shell find $(RU) -path $(RU)/target -prune -o -type f \( -name '*.rs' -o -name '*.toml' -o -name '*.ld' \) -print 2>/dev/null)
+RUST_HDRS = $K/syscall.h $K/fcntl.h $K/stat.h $K/param.h $K/fs.h $K/vm.h
+
+ifneq ($(shell command -v cargo 2>/dev/null),)
+RUST_UPROGS = $(patsubst %,$(RU)/_r%,$(RUST_BINS))
+endif
+
+# The unstripped ELF stays in $(RUST_OUT) for GDB. fs.img gets a stripped copy.
+$(RU)/_r%: $(RUST_SRCS) $(RUST_HDRS)
+	cd $(RU) && cargo build --release --bin $*
+	$(OBJCOPY) --strip-all $(RUST_OUT)/$* $@
+	$(OBJDUMP) -S $(RUST_OUT)/$* > $(RU)/r$*.asm 2>/dev/null
+	$(OBJDUMP) -t $(RUST_OUT)/$* | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $(RU)/r$*.sym
+
+fs.img: mkfs/mkfs README $(UPROGS) $(RUST_UPROGS)
+	mkfs/mkfs fs.img README $(UPROGS) $(RUST_UPROGS)
 
 -include kernel/*.d user/*.d
 
@@ -163,7 +184,9 @@ clean:
 	$K/kernel fs.img \
 	mkfs/mkfs .gdbinit \
         $U/usys.S \
-	$(UPROGS)
+	$(UPROGS) \
+	$(RU)/_r* $(RU)/*.asm $(RU)/*.sym
+	rm -rf $(RU)/target
 
 # try to generate a unique GDB port
 GDBPORT = $(shell expr `id -u` % 5000 + 25000)

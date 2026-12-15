@@ -1,0 +1,9 @@
+[package]
+name = "xv6"
+description = "Safe, idiomatic Rust on top of the xv6 system calls (our std)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+xv6-sys = { path = "../xv6-sys" }

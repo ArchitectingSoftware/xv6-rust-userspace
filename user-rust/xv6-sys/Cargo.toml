@@ -1,0 +1,7 @@
+[package]
+name = "xv6-sys"
+description = "Raw, unsafe bindings to the xv6 system call ABI (the Rust user.h)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+build = "build.rs"

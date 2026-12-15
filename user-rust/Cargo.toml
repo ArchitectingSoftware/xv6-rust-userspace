@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["xv6-sys", "xv6", "utils"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+
+# xv6 has small disks and small user stacks, so every build is optimized for
+# size. Debug info stays in the unstripped ELF under target/ for GDB, and
+# fs.img gets a stripped copy (see the Makefile).
+[profile.dev]
+opt-level = "s"
+panic = "abort"
+debug = true
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+debug = true
+lto = true
+codegen-units = 1
+# Keep integer-overflow panics on in release: they're part of the safety story.
+overflow-checks = true
