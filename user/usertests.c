@@ -2405,7 +2405,8 @@ bigargtest(char *s)
   if (pid == 0) {
     static char *args[MAXARG];
     int i;
-    char big[400];
+    // scale with the stack size so the args never fit, whatever USERSTACK is
+    char big[400 * USERSTACK];
     memset(big, ' ', sizeof(big));
     big[sizeof(big) - 1] = '\0';
     for (i = 0; i < MAXARG - 1; i++)
