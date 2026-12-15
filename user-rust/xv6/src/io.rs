@@ -13,6 +13,23 @@ pub type RawFd = i32;
 pub trait Read {
     /// Reads into `buf`, returning how many bytes were read (0 at end of file).
     fn read(&mut self, buf: &mut [u8]) -> Result<usize>;
+
+    /// Reads until `buf` is full or end of file, returning the number of
+    /// bytes read. A short pipe read (common) is retried rather than being
+    /// mistaken for EOF.
+    fn read_full(&mut self, mut buf: &mut [u8]) -> Result<usize> {
+        let mut total = 0;
+        while !buf.is_empty() {
+            match self.read(buf)? {
+                0 => break,
+                n => {
+                    total += n;
+                    buf = &mut buf[n..];
+                }
+            }
+        }
+        Ok(total)
+    }
 }
 
 /// Something bytes can be written to.
